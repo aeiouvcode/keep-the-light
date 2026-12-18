@@ -28,6 +28,14 @@ body {
 	outline: none;
 }
 
+/* A keyboard user reaches this canvas and nothing showed them so. Scoped to html.kb, which the
+   script at the end of the body sets on the first real key press, so a touch or mouse player
+   sees no change. */
+html.kb #canvas:focus-visible {
+	outline: 3px solid #e0e0e0;
+	outline-offset: -3px;
+}
+
 #status, #status-splash, #status-progress {
 	position: absolute;
 	left: 0;
@@ -113,6 +121,7 @@ body {
 		</div>
 
 		<script src="index.js"></script>
+		<script src="a11y-escape.js"></script>
 		<script>
 const GODOT_CONFIG = {"args":[],"canvasResizePolicy":2,"emscriptenPoolSize":8,"ensureCrossOriginIsolationHeaders":true,"executable":"index","experimentalVK":false,"fileSizes":{"index.pck":135784,"index.wasm":38057390},"focusCanvas":true,"gdextensionLibs":[],"godotPoolSize":4};
 const GODOT_THREADS_ENABLED = false;

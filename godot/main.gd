@@ -85,7 +85,8 @@ var layout_rng = RandomNumberGenerator.new()
 func today_int():
   if DAY_OVERRIDE > 0: return DAY_OVERRIDE
   if not OS.has_feature("web"): return 19700101
-  return int(JavaScriptBridge.eval("(function(){var d=new Date();return d.getFullYear()*10000+(d.getMonth()+1)*100+d.getDate();})()"))
+  var d = Time.get_datetime_dict_from_system()
+  return int(d.year) * 10000 + int(d.month) * 100 + int(d.day)
 
 func layout_seed(): return (tower_id().seed * 1000003) ^ (today_int() if daily_mode else 0)
 
@@ -395,7 +396,9 @@ func buzz(pattern):
   # phone haptics under the tactile beats - touch devices only, honors the mute toggle
   if muted: return
   if not OS.has_feature("web") or not is_touch: return
-  JavaScriptBridge.eval("if(navigator.vibrate)navigator.vibrate(" + JSON.stringify(pattern) + ")")
+  var nav = JavaScriptBridge.get_interface("navigator")
+  if nav != null and nav.vibrate != null:
+    nav.vibrate(pattern)
 
 # ---------- procedural textures ----------
 func tex_brick():
@@ -1938,7 +1941,11 @@ func press_jump():
 func _ready():
   randomize()
   if OS.has_feature("web"):
-    var q = str(JavaScriptBridge.eval("window.location.search"))
+    var q = ""
+    var win = JavaScriptBridge.get_interface("window")
+    if win != null:
+      var loc = win.location
+      if loc != null: q = str(loc.search)
     AUTO = "auto=1" in q
     FAST = "fast=1" in q
     PERF = "perf=1" in q
@@ -2064,7 +2071,7 @@ func _ready():
   ui.title.modulate.a = 0.0
   var etw = create_tween()
   etw.tween_property(ui.title, "modulate:a", 1.0, 0.9).set_delay(0.15)
-  if OS.has_feature("web") and str(JavaScriptBridge.eval("localStorage.getItem('ktl_mute')||''")) == "1":
+  if OS.has_feature("web") and store_get("ktl_mute") == "1":
     apply_mute(true, true)
     print("[KTL] mute restored off")
   print("[KTL] ready")
@@ -2360,10 +2367,15 @@ func fail_run():
 
 func store_get(key):
   if not OS.has_feature("web"): return ""
-  return str(JavaScriptBridge.eval("localStorage.getItem('" + key + "')||''"))
+  var ls = JavaScriptBridge.get_interface("localStorage")
+  if ls == null: return ""
+  var v = ls.getItem(str(key))
+  return "" if v == null else str(v)
 func store_set(key, val):
   if not OS.has_feature("web"): return
-  JavaScriptBridge.eval("localStorage.setItem('" + key + "','" + str(val) + "')")
+  var ls = JavaScriptBridge.get_interface("localStorage")
+  if ls == null: return
+  ls.setItem(str(key), str(val))
 
 func best_time():
   var v = store_get("ktl_best")
@@ -2399,6 +2411,7 @@ func day_index(yint):
   var y = yint / 10000
   var m = (yint / 100) % 100
   var d = yint % 100
+  if m < 1 or m > 12 or d < 1 or d > 31: return -1  # guard: a malformed day must never become a valid index
   return int(Time.get_unix_time_from_datetime_string("%04d-%02d-%02dT00:00:00" % [y, m, d]) / 86400.0)
 func daily_streak():
   var raw = daily_log_get()
